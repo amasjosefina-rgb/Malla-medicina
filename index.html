@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Malla Medicina UBA</title>
+<style>
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: #f6f7fb;
+  margin: 0;
+  padding: 20px;
+}
+
+h1 {
+  text-align: center;
+  color: #4a4a6a;
+}
+
+.grid {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+}
+
+.column {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 15px;
+  min-width: 260px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+.column h2 {
+  text-align: center;
+  color: #5a5a8a;
+}
+
+.subject {
+  background: #e8ecff;
+  padding: 8px;
+  margin: 6px 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s;
+  font-size: 14px;
+}
+
+.subject:hover {
+  transform: scale(1.03);
+}
+
+.approved {
+  background: #c8f7d4;
+  text-decoration: line-through;
+}
+
+.locked {
+  background: #eee;
+  color: #888;
+  cursor: not-allowed;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Malla Interactiva Medicina UBA</h1>
+<div class="grid" id="grid"></div>
+
+<script>
+const subjects = [
+  {id:"quimica", name:"Química", col:"CBC", req:[]},
+  {id:"sociedad", name:"Int. Sociedad y Estado", col:"CBC", req:[]},
+  {id:"ipc", name:"Int. Pensamiento Científico", col:"CBC", req:[]},
+  {id:"matematica", name:"Matemática", col:"CBC", req:[]},
+  {id:"fisica", name:"Física e Int. Biofísica", col:"CBC", req:[]},
+  {id:"biologia", name:"Biología e Int. Biología Celular", col:"CBC", req:[]},
+
+  {id:"anatomia", name:"Anatomía", col:"1° Año", req:["quimica","biologia"]},
+  {id:"histologia", name:"Histología", col:"1° Año", req:["quimica","biologia"]},
+  {id:"embriologia", name:"Embriología", col:"1° Año", req:["quimica","biologia"]},
+  {id:"genetica", name:"Biología Molecular y Genética", col:"1° Año", req:["quimica","biologia"]},
+
+  {id:"fisiologia", name:"Fisiología", col:"2° Año", req:["anatomia","histologia"]},
+  {id:"bioquimica", name:"Bioquímica", col:"2° Año", req:["anatomia","histologia"]},
+  {id:"inmunologia", name:"Inmunología", col:"2° Año", req:["anatomia","histologia"]},
+  {id:"microbiologia", name:"Microbiología", col:"2° Año", req:["inmunologia","bioquimica"]},
+
+  {id:"medicinaA", name:"Medicina A", col:"3° Año", req:["fisiologia","bioquimica","microbiologia"]},
+  {id:"patologia", name:"Patología", col:"3° Año", req:["fisiologia","bioquimica"]},
+  {id:"farmacologia1", name:"Farmacología I", col:"3° Año", req:["fisiologia"]},
+
+  {id:"medicinaB", name:"Medicina B", col:"4° Año", req:["medicinaA","patologia"]},
+  {id:"pediatria", name:"Pediatría", col:"5° Año", req:["medicinaA","patologia"]}
+];
+
+let progress = JSON.parse(localStorage.getItem("medProgress")) || {};
+
+function isApproved(id){
+  return progress[id];
+}
+
+function isUnlocked(sub){
+  return sub.req.every(r => isApproved(r));
+}
+
+function save(){
+  localStorage.setItem("medProgress", JSON.stringify(progress));
+}
+
+function render(){
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  const cols = [...new Set(subjects.map(s=>s.col))];
+
+  cols.forEach(c=>{
+    const colDiv = document.createElement("div");
+    colDiv.className = "column";
+    colDiv.innerHTML = `<h2>${c}</h2>`;
+
+    subjects.filter(s=>s.col===c).forEach(sub=>{
+      const div = document.createElement("div");
+      div.className = "subject";
+      div.innerText = sub.name;
+
+      if(isApproved(sub.id)){
+        div.classList.add("approved");
+      } else if(!isUnlocked(sub)){
+        div.classList.add("locked");
+        div.title = "Falta aprobar: " + sub.req.filter(r=>!isApproved(r)).join(", ");
+      }
+
+      div.onclick = ()=>{
+        if(!isUnlocked(sub)) return;
+        progress[sub.id] = !progress[sub.id];
+        save();
+        render();
+      };
+
+      colDiv.appendChild(div);
+    });
+
+    grid.appendChild(colDiv);
+  });
+}
+
+render();
+</script>
+
+</body>
+</html>
